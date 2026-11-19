@@ -38,6 +38,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { getMessagesByTicketId } from "@/services/messagesService";
 import Person from "@/components/admin/Person";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Ticket {
   admin_id: string;
@@ -204,6 +205,7 @@ useEffect(() => {
     }
   };
 
+  const pg = usePaged(filteredTickets);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -250,6 +252,7 @@ useEffect(() => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -269,7 +272,7 @@ useEffect(() => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredTickets.map((ticket: Ticket) => (
+                  pg.rows.map((ticket: Ticket) => (
                     <TableRow key={ticket.ticket_id}>
                       <TableCell className="font-medium">
                         {ticket.subject}
@@ -336,6 +339,8 @@ useEffect(() => {
                 )}
               </TableBody>
             </Table>
+            <Pager {...pg} />
+            </>
           )}
         </CardContent>
       </Card>

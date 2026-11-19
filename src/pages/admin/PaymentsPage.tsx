@@ -29,6 +29,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Payment {
   amount: number;
@@ -41,6 +42,8 @@ interface Payment {
   user_id: string;
   seen_by_admin:string;
   user_name?: string; user_email?: string; user_type?: string;
+  // Set for order purchases: the order's item and its seller.
+  order_item?: string | null; order_seller_id?: string | null; order_seller_name?: string | null; order_seller_email?: string | null;
 }
 
 const PaymentsPage = () => {
@@ -173,6 +176,7 @@ const PaymentsPage = () => {
     }
   };
 
+  const pg = usePaged(filteredPayments);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -224,10 +228,10 @@ const PaymentsPage = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Payment ID</TableHead>
                   <TableHead>User</TableHead>
                   <TableHead>Payment for</TableHead>
                   <TableHead>Amount</TableHead>
@@ -245,7 +249,7 @@ const PaymentsPage = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredPayments.map((payment: Payment) => (
+                  pg.rows.map((payment: Payment) => (
   <TableRow
     key={payment.payment_id}
     className={
@@ -254,9 +258,6 @@ const PaymentsPage = () => {
         : ""
     }
   >
-    <TableCell className="font-medium">
-      {payment.payment_id}
-    </TableCell>
     <TableCell><Person name={payment.user_name} email={payment.user_email} type={payment.user_type} id={payment.user_id} /></TableCell>
     <TableCell>{payment.payment_type}</TableCell>
     <TableCell>
@@ -273,7 +274,7 @@ const PaymentsPage = () => {
       </div>
     </TableCell>
     <TableCell>
-      {new Date(payment.created_at).toLocaleDateString()}
+      {new Date(payment.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}
     </TableCell>
     <TableCell className="text-right space-x-2">
       <Button
@@ -299,6 +300,8 @@ const PaymentsPage = () => {
                 )}
               </TableBody>
             </Table>
+            <Pager {...pg} />
+            </>
           )}
         </CardContent>
       </Card>
@@ -315,18 +318,34 @@ const PaymentsPage = () => {
           {selectedPayment && (
             <div className="py-4 space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div className="col-span-2">
                   <Label className="text-sm text-muted-foreground">
                     Payment ID
                   </Label>
-                  <p className="font-medium">{selectedPayment.payment_id}</p>
+                  <p className="font-mono text-sm break-all">{selectedPayment.payment_id}</p>
                 </div>
                 <div>
                   <Label className="text-sm text-muted-foreground">
-                    User
+                    {selectedPayment.order_seller_id ? "Buyer" : "User"}
                   </Label>
                   <Person name={selectedPayment.user_name} email={selectedPayment.user_email} type={selectedPayment.user_type} id={selectedPayment.user_id} />
                 </div>
+                {selectedPayment.order_seller_id && (
+                  <div>
+                    <Label className="text-sm text-muted-foreground">
+                      Seller
+                    </Label>
+                    <Person name={selectedPayment.order_seller_name} email={selectedPayment.order_seller_email} type="seller" id={selectedPayment.order_seller_id} />
+                  </div>
+                )}
+                {selectedPayment.order_item && (
+                  <div className="col-span-2">
+                    <Label className="text-sm text-muted-foreground">
+                      Item
+                    </Label>
+                    <p className="font-medium">{selectedPayment.order_item}</p>
+                  </div>
+                )}
                 <div>
                   <Label className="text-sm text-muted-foreground">
                     Payment for

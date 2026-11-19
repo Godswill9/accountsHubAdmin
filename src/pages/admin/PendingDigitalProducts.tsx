@@ -159,6 +159,7 @@ import {
 import { DialogClose } from "@radix-ui/react-dialog";
 import { getSellerById } from "@/services/sellersServices";
 import { getPlatformImage } from "@/lib/platformImages";
+import { Pager, usePaged } from "@/components/Pager";
 
 const PendingDigitalProduct = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -381,6 +382,7 @@ const fetchImages = async (arr) => {
 
   //   const isMutating =updateProductMutation.isPending
 
+  const pg = usePaged(filteredProducts);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -547,6 +549,7 @@ const fetchImages = async (arr) => {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     ) : (
+      <>
       <Table>
         <TableHeader>
           <TableRow>
@@ -568,7 +571,7 @@ const fetchImages = async (arr) => {
               </TableCell>
             </TableRow>
           ) : (
-            filteredProducts.map((product: Product) => (
+            pg.rows.map((product: Product) => (
               <TableRow
                 key={product.id}
                 className={
@@ -647,6 +650,8 @@ const fetchImages = async (arr) => {
           )}
         </TableBody>
       </Table>
+      <Pager {...pg} />
+      </>
     )}
   </CardContent>
 </Card>

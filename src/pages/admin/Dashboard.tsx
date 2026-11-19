@@ -243,7 +243,7 @@ const Dashboard = () => {
                     <div>
                       <p className="text-sm font-medium">{order.item_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(order.created_at).toLocaleDateString()}
+                        {new Date(order.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}
                       </p>
                     </div>
                     <div>

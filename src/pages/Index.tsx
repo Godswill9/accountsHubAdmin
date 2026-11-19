@@ -125,7 +125,7 @@ const Index = () => {
           
           <div className="mt-8 pt-8 border-t border-gray-200 text-center">
             <p className="text-gray-500">
-              &copy; {new Date().getFullYear()} AccsMarket. All rights reserved.
+              &copy; {new Date().getFullYear()} AccountsHub. All rights reserved.
             </p>
           </div>
         </div>

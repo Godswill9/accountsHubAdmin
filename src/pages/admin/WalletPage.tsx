@@ -25,6 +25,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "date-fns";
+import { Pager, usePaged } from "@/components/Pager";
 
 const getGatewayLogo = (gateway) => {
   switch (gateway) {
@@ -796,6 +797,7 @@ const handleRejectWithdrawal = async (paymentId: string) => {
                     withdrawFundsMutation.isPending || 
                     transferFundsMutation.isPending;
 
+  const pg = usePaged(filteredWithdrawals);
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
@@ -1166,7 +1168,7 @@ const handleRejectWithdrawal = async (paymentId: string) => {
             </TableHeader>
             <TableBody>
               {filteredWithdrawals.length > 0 ? (
-                filteredWithdrawals.map((w) => (
+                pg.rows.map((w) => (
                   <TableRow key={w.payment_id}>
                     <TableCell>{w.user?.fullName || w.user_id}</TableCell>
                    <TableCell className="capitalize">
@@ -1248,6 +1250,7 @@ const handleRejectWithdrawal = async (paymentId: string) => {
               )}
             </TableBody>
           </Table>
+          <Pager {...pg} />
         </div>
       </div>
     </CardContent>

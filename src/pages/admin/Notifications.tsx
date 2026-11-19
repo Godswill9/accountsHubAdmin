@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
+import { Pager, usePaged } from "@/components/Pager";
 
 const NotificationsPage = () => {
   const [notifications, setNotifications] = useState([]);
@@ -106,6 +107,7 @@ const NotificationsPage = () => {
   //     fetchNotifications(admin.admin_id);
   //   };
 
+  const pg = usePaged(filtered);
   return (
     <div className="p-4">
       <h2 className="text-2xl font-bold mb-4">Notifications</h2>
@@ -220,7 +222,7 @@ const NotificationsPage = () => {
 
       {/* Notification Cards */}
      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-  {filtered.map((n) => (
+  {pg.rows.map((n) => (
     <Card
       key={n.id}
       className={`transition-shadow duration-300 ${
@@ -255,6 +257,7 @@ const NotificationsPage = () => {
     </Card>
   ))}
 </div>
+<Pager {...pg} />
 
     </div>
   );

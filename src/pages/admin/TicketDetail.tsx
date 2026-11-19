@@ -33,7 +33,11 @@ import {
   X,
   FileText,
   Image,
+  Headset,
+  Loader2,
+  Download,
 } from "lucide-react";
+import Person from "@/components/admin/Person";
 
 interface Message {
   id: string;
@@ -58,7 +62,7 @@ const TicketDetail = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { admin } = useAuth();
-  const [fetchedImage, setFetchedImage] = useState<Record<string, string>>({});
+  const [fetchedImage, setFetchedImage] = useState<Record<string, { src: string; name: string }>>({});
 const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
 
@@ -93,52 +97,36 @@ const [selectedImage, setSelectedImage] = useState<string | null>(null);
     },
   });
 
-  // Fetch images for messages starting with "get-image"
+  // Load each attachment once (keyed by its get-image link); the messages list refetches every 4s.
+  const requested = useRef(new Set<string>());
   useEffect(() => {
-    if (messagesData?.result) {
-      messagesData.result.forEach((message: Message) => {
-        if (message.message.startsWith("get-image")) {
-          const fetchImage = async (link: string) => {
-            try {
-              const response = await fetch(
-                `${import.meta.env.VITE_API_BASE_URL}/${link}`,
-                {
-                  method: "GET",
-                  credentials: "include",
-                }
-              );
-
-              if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-              }
-              const imageSrc = await response.text();
-              setFetchedImage((prev) => ({
-                ...prev,
-                [message.id]: imageSrc, // Store the image source by message ID
-              }));
-            } catch (error) {
-              console.error("Error fetching image:", error);
-            }
-          };
-
-          fetchImage(message.message);
-        }
-      });
-    }
+    (messagesData?.result || []).forEach((message: Message) => {
+      const link = message.message;
+      if (!link.startsWith("get-image") || requested.current.has(link)) return;
+      requested.current.add(link);
+      fetch(`${import.meta.env.VITE_API_BASE_URL}/${link}`, { credentials: "include" })
+        .then(async (r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const src = await r.text();
+          const name = decodeURIComponent(r.headers.get("X-File-Name") || "attachment");
+          setFetchedImage((prev) => ({ ...prev, [link]: { src, name } }));
+        })
+        .catch((error) => {
+          requested.current.delete(link); // retry on the next poll
+          console.error("Error fetching attachment:", error);
+        });
+    });
   }, [messagesData?.result]);
 
   const uploadFilesMutation = useMutation({
     mutationFn: (formData: FormData) => uploadMessageFiles(formData),
-    onSuccess: (data) => {
-      // After uploading files, send a message with the file URLs
-      sendMessageMutation.mutate({
-        ticket_id: ticketId,
-        message: data.fileUrls.join(", "),
-        admin_id: admin?.admin_id,
-        message_type: "file",
-      });
+    onSuccess: () => {
+      // The upload endpoint already stores one chat message per file; don't send another.
+      queryClient.invalidateQueries({ queryKey: ["messages", ticketId] });
       setIsUploading(false);
       setSelectedFiles([]);
+      setFiles(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     },
     onError: (error: any) => {
       toast.error(error.message || "Failed to upload files");
@@ -298,7 +286,16 @@ const [selectedImage, setSelectedImage] = useState<string | null>(null);
   }
 
   const ticket = ticketData?.ticket;
-  const messages = messagesData?.result || [];
+  // Older uploads were saved twice (as "image" and again as text); show each attachment once.
+  const seenLinks = new Set<string>();
+  const messages = (messagesData?.result || []).filter((m: Message) => {
+    if (!m.message.startsWith("get-image")) return true;
+    if (seenLinks.has(m.message)) return false;
+    seenLinks.add(m.message);
+    return true;
+  });
+  const ownerName = ticket?.submitted_by_name || "User";
+  const ownerInitials = ownerName.split(/\s+/).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
   const isClosed = ticket?.status.toLowerCase() === "closed";
   const isAssigned = !!ticket?.admin_id;
   const isAssignedToCurrentAdmin = ticket?.admin_id === admin?.admin_id;
@@ -374,61 +371,59 @@ const [selectedImage, setSelectedImage] = useState<string | null>(null);
         )
         .map((message: Message) => {
           const isAdmin = message.sender_id === "admin";
+          const isAttachment = message.message.startsWith("get-image");
+          const file = fetchedImage[message.message];
           return (
             <div
               key={message.id}
-              className={`flex ${isAdmin ? "justify-end" : "justify-start"}`}
+              className={`flex items-end gap-2 ${isAdmin ? "flex-row-reverse" : ""}`}
             >
-              <div
-                className={`flex ${
-                  isAdmin ? "flex-row-reverse" : "flex-row"
-                } items-start gap-2 w-full`}
-              >
-                <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarFallback>{isAdmin ? "A" : "U"}</AvatarFallback>
-                </Avatar>
-                <div className="max-w-full">
-                  <div
-                    className={`px-4 py-2 rounded-lg break-words max-w-[90%] sm:max-w-[80%] ${
-                      isAdmin
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted"
-                    }`}
-                  >
-                    {message.message.startsWith("get-image") ? (
-                      <img
-                        src={fetchedImage[message.id] || ""}
-                        alt="Image"
-                        className="max-w-full h-auto rounded cursor-pointer"
-                        onClick={() => setSelectedImage(fetchedImage[message.id])}
-                      />
-                    ) : message.messageType === "file" ? (
-                      <div className="space-y-1">
-                        {message.message.split(", ").map((url, index) => (
-                          <a
-                            key={index}
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center text-sm underline break-all"
-                          >
-                            {getFileIcon(url)}
-                            <span className="ml-1">Attachment {index + 1}</span>
-                          </a>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="whitespace-pre-wrap">{message.message}</p>
-                    )}
-                  </div>
-                  <p
-                    className={`text-xs mt-1 text-muted-foreground ${
-                      isAdmin ? "text-right" : "text-left"
-                    }`}
-                  >
-                    {formatTimestamp(message.time_received)}
-                  </p>
+              <Avatar className="h-8 w-8 shrink-0" title={isAdmin ? "Support (admin)" : ownerName}>
+                <AvatarFallback className={isAdmin ? "bg-primary text-primary-foreground" : "bg-slate-200 text-slate-700 text-xs font-semibold"}>
+                  {isAdmin ? <Headset className="h-4 w-4" /> : ownerInitials}
+                </AvatarFallback>
+              </Avatar>
+              <div className={`flex flex-col max-w-[80%] ${isAdmin ? "items-end" : "items-start"}`}>
+                <span className="text-xs font-medium text-muted-foreground mb-1">
+                  {isAdmin ? "Support" : ownerName}
+                </span>
+                <div
+                  className={`rounded-2xl break-words ${isAttachment ? "p-1.5" : "px-4 py-2"} ${
+                    isAdmin
+                      ? "bg-primary text-primary-foreground rounded-br-sm"
+                      : "bg-muted rounded-bl-sm"
+                  }`}
+                >
+                  {!isAttachment ? (
+                    <p className="whitespace-pre-wrap">{message.message}</p>
+                  ) : !file ? (
+                    <div className="flex items-center gap-2 px-3 py-2 text-sm opacity-80">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Loading attachment…
+                    </div>
+                  ) : file.src.startsWith("data:image/") ? (
+                    <img
+                      src={file.src}
+                      alt={file.name}
+                      className="max-h-64 max-w-full rounded-xl cursor-zoom-in"
+                      onClick={() => setSelectedImage(file.src)}
+                    />
+                  ) : (
+                    <a
+                      href={file.src}
+                      download={file.name}
+                      className="flex items-center gap-3 px-3 py-2 text-sm"
+                    >
+                      <FileText className="h-8 w-8 shrink-0 opacity-80" />
+                      <span className="min-w-0">
+                        <span className="block font-medium truncate max-w-[220px]">{file.name}</span>
+                        <span className="flex items-center gap-1 text-xs opacity-75"><Download className="h-3 w-3" /> Download</span>
+                      </span>
+                    </a>
+                  )}
                 </div>
+                <span className="text-[11px] mt-1 text-muted-foreground">
+                  {formatTimestamp(message.time_received)}
+                </span>
               </div>
             </div>
           );
@@ -573,15 +568,15 @@ const [selectedImage, setSelectedImage] = useState<string | null>(null);
                 <p className="text-sm font-medium text-muted-foreground">
                   Submitted By
                 </p>
-                <p className="font-medium">{ticket?.user_id || "Unknown"}</p>
+                <Person name={ticket?.submitted_by_name} email={ticket?.submitted_by_email} type={ticket?.submitted_by_type} id={ticket?.user_id} />
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">
                   Assigned To
                 </p>
-                <p className="font-medium">
-                  {ticket?.admin_id || "Unassigned"}
-                </p>
+                {ticket?.admin_id
+                  ? <Person name={ticket.assigned_to_name} email={ticket.assigned_to_email} id={ticket.admin_id} />
+                  : <p className="font-medium">Unassigned</p>}
               </div>
             </CardContent>
           </Card>

@@ -34,6 +34,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getPlatformImage } from "@/lib/platformImages";
 import Person from "@/components/admin/Person";
 import MessageAccountDialog from "@/components/admin/MessageAccountDialog";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Order {
   order_id: string;
@@ -173,6 +174,7 @@ const OrdersPage = () => {
     );
   }
 
+  const pg = usePaged(filteredOrders);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -205,6 +207,7 @@ const OrdersPage = () => {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     ) : (
+      <>
       <Table>
         <TableHeader>
           <TableRow>
@@ -228,7 +231,7 @@ const OrdersPage = () => {
               </TableCell>
             </TableRow>
           ) : (
-            filteredOrders.map((order: Order) => (
+            pg.rows.map((order: Order) => (
               <TableRow
                 key={order.order_id}
                 className={order.seen_by_admin === null ? "bg-yellow-50 border-l-[5px] border-yellow-400" : ""}
@@ -248,7 +251,7 @@ const OrdersPage = () => {
                 <TableCell><Person name={order.seller_name} email={order.seller_email} id={order.seller_id} /></TableCell>
 
                 <TableCell>
-                  {new Date(order.created_at).toLocaleDateString()}
+                  {new Date(order.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}
                 </TableCell>
 
                 <TableCell>
@@ -307,6 +310,8 @@ const OrdersPage = () => {
           )}
         </TableBody>
       </Table>
+      <Pager {...pg} />
+      </>
     )}
   </CardContent>
 </Card>
@@ -347,7 +352,7 @@ const OrdersPage = () => {
                 <div>
                   <Label className="text-sm text-muted-foreground">Date</Label>
                   <p className="font-medium">
-                    {new Date(selectedOrder.created_at).toLocaleDateString()}
+                    {new Date(selectedOrder.created_at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}
                   </p>
                 </div>
                 <div>

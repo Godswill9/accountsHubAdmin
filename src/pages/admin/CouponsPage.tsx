@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Coupon {
   id?: string;
@@ -237,6 +238,7 @@ const CouponsPage = () => {
   const isMutating =
     createCouponMutation.isPending || updateCouponMutation.isPending;
 
+  const pg = usePaged(filteredCoupons);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -274,6 +276,7 @@ const CouponsPage = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -293,7 +296,7 @@ const CouponsPage = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredCoupons.map((coupon: Coupon) => (
+                  pg.rows.map((coupon: Coupon) => (
                     <TableRow key={coupon.id}>
                       <TableCell className="font-medium">
                         {coupon.code}
@@ -352,6 +355,8 @@ const CouponsPage = () => {
                 )}
               </TableBody>
             </Table>
+            <Pager {...pg} />
+            </>
           )}
         </CardContent>
       </Card>

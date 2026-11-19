@@ -27,6 +27,7 @@ import { UserCircle } from "lucide-react"
 import { Label } from "@/components/ui/label";
 import { Search, Plus, Edit, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
+import { Pager, usePaged } from "@/components/Pager";
 interface Seller {
   seller_id: string;
   email: string;
@@ -111,6 +112,7 @@ const [suspensionDate, setSuspensionDate] = useState("");
     }
   };
 
+  const pg = usePaged(filteredsellers);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -148,6 +150,7 @@ const [suspensionDate, setSuspensionDate] = useState("");
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     ) : (
+      <>
       <Table>
         <TableHeader>
           <TableRow>
@@ -171,7 +174,7 @@ const [suspensionDate, setSuspensionDate] = useState("");
               </TableCell>
             </TableRow>
           ) : (
-            filteredsellers.map((seller) => (
+            pg.rows.map((seller) => (
               <TableRow
                 key={seller.seller_id}
                 className={`transition-colors duration-300 ${
@@ -220,6 +223,8 @@ const [suspensionDate, setSuspensionDate] = useState("");
           )}
         </TableBody>
       </Table>
+      <Pager {...pg} />
+      </>
     )}
   </CardContent>
 </Card>

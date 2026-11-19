@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface User {
   id: string;
@@ -110,6 +111,7 @@ const UsersPage = () => {
     }
   };
 
+  const pg = usePaged(filteredUsers);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -147,6 +149,7 @@ const UsersPage = () => {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     ) : (
+      <>
       <Table>
         <TableHeader>
           <TableRow>
@@ -168,7 +171,7 @@ const UsersPage = () => {
               </TableCell>
             </TableRow>
           ) : (
-            filteredUsers.map((user) => (
+            pg.rows.map((user) => (
               <TableRow
                 key={user.id}
                 className={`transition-colors duration-300 ${
@@ -215,6 +218,8 @@ const UsersPage = () => {
           )}
         </TableBody>
       </Table>
+      <Pager {...pg} />
+      </>
     )}
   </CardContent>
 </Card>

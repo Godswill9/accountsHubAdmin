@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/lib/toast";
+import { Pager, usePaged } from "@/components/Pager";
 
 interface Product {
   id?: string;
@@ -175,6 +176,7 @@ const ProductsPage = () => {
   //   }
   // };
 
+  const pg = usePaged(filteredProducts);
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -212,6 +214,7 @@ const ProductsPage = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -229,7 +232,7 @@ const ProductsPage = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredProducts.map((product) => (
+                  pg.rows.map((product) => (
                     <TableRow key={product.id}>
                       <TableCell className="font-medium">
                         {product.name}
@@ -290,6 +293,8 @@ const ProductsPage = () => {
                 )}
               </TableBody>
             </Table>
+            <Pager {...pg} />
+            </>
           )}
         </CardContent>
       </Card>

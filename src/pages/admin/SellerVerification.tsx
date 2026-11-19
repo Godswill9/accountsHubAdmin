@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Pager, usePaged } from "@/components/Pager";
 
 const API = import.meta.env.VITE_API_BASE_URL;
 type Status = "pending" | "approved" | "rejected" | "all";
@@ -87,6 +88,7 @@ const SellerVerification = () => {
     }
   };
 
+  const pg = usePaged(rows);
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
@@ -125,7 +127,7 @@ const SellerVerification = () => {
                 <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Nothing here.</TableCell></TableRow>
-              ) : rows.map((k) => (
+              ) : pg.rows.map((k) => (
                 <TableRow key={k.seller_id}>
                   <TableCell><div className="font-medium">{k.fullName}</div><div className="text-xs text-muted-foreground">{k.email}</div></TableCell>
                   <TableCell>{k.legal_name}</TableCell>
@@ -141,6 +143,7 @@ const SellerVerification = () => {
               ))}
             </TableBody>
           </Table>
+          <Pager {...pg} />
         </CardContent>
       </Card>
 
